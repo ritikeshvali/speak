@@ -63,12 +63,12 @@ h2{font-size:15px;color:var(--mut);font-weight:600;margin:26px 0 6px}
 .w:active{background:color-mix(in srgb,var(--cob) 22%,transparent)}
 .mean{font:600 14px/1 "Instrument Sans",system-ui,sans-serif;background:none;color:var(--cob);padding:0;min-height:36px;margin:2px 0 4px}
 .mean[aria-expanded=true]{color:var(--mut)}
-.note,.over{font:16px/1.55 "Instrument Sans",system-ui,sans-serif;background:var(--soft);border-radius:14px;padding:14px 16px;margin:4px 0 14px}
-.note p,.over p{margin:0 0 8px}
-.note .ll{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-.note .ll dt{font:italic 15px/1.4 Literata,Georgia,serif;margin-top:8px}
-.note .ll dd{margin:2px 0 0;color:var(--ink)}
-.note button{min-height:36px;font-size:14px;margin-top:4px}
+.vnote,.over{font:16px/1.55 "Instrument Sans",system-ui,sans-serif;background:var(--soft);border-radius:14px;padding:14px 16px;margin:4px 0 14px}
+.vnote p,.over p{margin:0 0 8px}
+.vnote .ll{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.vnote .ll dt{font:italic 15px/1.4 Literata,Georgia,serif;margin-top:8px}
+.vnote .ll dd{margin:2px 0 0;color:var(--ink)}
+.vnote button{min-height:36px;font-size:14px;margin-top:4px}
 .src{font-size:13px;color:var(--mut)}
 .dock{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
 .dock .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0}

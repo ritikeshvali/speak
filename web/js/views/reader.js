@@ -24,7 +24,7 @@ export function createReader({services: {scorer, recorder, dictionary, speech}, 
         return w ? `<span class="w${piece.gloss[w] ? " g" : ""}" data-w="${esc(w)}">${esc(tok)}</span>` : esc(tok);
       }).join("");
       return `<p${indent ? ' class="ind"' : ""}>${html}</p>`;
-    }).join("")}${notes.p ? `<button type="button" class="mean" data-b="${i}" aria-expanded="false">${label}</button><div class="note" id="note${i}" hidden></div>` : ""}</div>`).join("");
+    }).join("")}${notes.p ? `<button type="button" class="mean" data-b="${i}" aria-expanded="false">${label}</button><div class="vnote" id="note${i}" hidden></div>` : ""}</div>`).join("");
   }
 
   function open(id) {
