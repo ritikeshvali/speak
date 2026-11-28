@@ -4,5 +4,10 @@ export default {
   apiBase: "https://speak-api.ambitioushill-113c4ed3.centralindia.azurecontainerapps.io",
   // Firebase web config (Project settings, then Your apps). Not secret: it identifies the project;
   // Firestore security rules decide who can read what. null = accounts off.
-  firebase: null,
+  firebase: {
+    apiKey: "AIzaSyBAe5eBvw3n32RaGOxCRLLortIBmoaaGyc",
+    authDomain: "speak-938c9.firebaseapp.com",
+    projectId: "speak-938c9",
+    appId: "1:662490348262:web:181eb1e3aeef71fd845927",
+  },
 };
