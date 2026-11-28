@@ -109,6 +109,13 @@ practice time, set min replicas to 1 for that hour (costs a little).
 - The real models were checked on Azure with Whisper's own `jfk.flac` sample: correct transcript, all six scores.
 - Logs: `az containerapp logs show -n speak-api -g speak-rg --follow`
 
+## Cost guard
+
+`EMAIL=you@example.com ./scripts/cost-guard.sh` sets a $20/month budget on `speak-rg`: it emails you at 50%, 80% and
+100%, and at 100% a Logic App stops the container app. Azure's cost data lags a few hours, so it can overshoot
+slightly. Restart with `./scripts/cost-guard.sh start`. The Visual Studio subscription also has its own hard
+limit at the $150 monthly credit.
+
 ## Known limits
 
 - English only. OpenPronounce's scorers were trained on speechocean762 (English read by
