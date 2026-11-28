@@ -2,7 +2,7 @@
 # Cost guard for Speak: a $20/month budget on speak-rg that emails you at 50%, 80% and 100%,
 # and at 100% stops the container app automatically (a Logic App calls Azure's "stop" on it).
 #
-# Usage (Azure Cloud Shell):  EMAIL=you@example.com ./scripts/cost-guard.sh
+# Usage (Azure Cloud Shell):  EMAIL=you@example.com,other@gmail.com ./scripts/cost-guard.sh
 # Restart after a stop:        ./scripts/cost-guard.sh start
 #
 # Pieces created (all in speak-rg):
@@ -28,7 +28,9 @@ if [ "${1:-}" = "stop" ]; then
   echo "Stopped $APP."; exit 0
 fi
 
-: "${EMAIL:?set EMAIL=you@example.com}"
+: "${EMAIL:?set EMAIL=you@example.com (comma-separate several)}"
+EMAILS_JSON=$(echo "$EMAIL" | tr ',' '\n' | sed '/^$/d; s/.*/"&"/' | paste -sd, -)
+RECEIVERS_JSON=$(echo "$EMAIL" | tr ',' '\n' | sed '/^$/d' | awk '{printf "%s{\"name\": \"email%d\", \"emailAddress\": \"%s\", \"useCommonAlertSchema\": true}", (NR>1?",":""), NR, $0}')
 RG_ID="/subscriptions/$SUB/resourceGroups/$RG"
 
 echo "1/4 Logic App that stops the container app"
@@ -78,7 +80,7 @@ cat > /tmp/ag.json <<EOF
   "properties": {
     "groupShortName": "speakguard",
     "enabled": true,
-    "emailReceivers": [{"name": "owner", "emailAddress": "$EMAIL", "useCommonAlertSchema": true}],
+    "emailReceivers": [$RECEIVERS_JSON],
     "logicAppReceivers": [{"name": "stop-app", "resourceId": "$WF_ID", "callbackUrl": "$CALLBACK", "useCommonAlertSchema": true}]
   }
 }
@@ -89,7 +91,7 @@ echo "4/4 Budget: \$$BUDGET a month on $RG"
 START=$(date -u +%Y-%m-01T00:00:00Z)
 note() { # name threshold type [action group]
   local groups="[]"; [ -n "${4:-}" ] && groups="[\"$4\"]"
-  echo "\"$1\": {\"enabled\": true, \"operator\": \"GreaterThanOrEqualTo\", \"threshold\": $2, \"thresholdType\": \"$3\", \"contactEmails\": [\"$EMAIL\"], \"contactGroups\": $groups}"
+  echo "\"$1\": {\"enabled\": true, \"operator\": \"GreaterThanOrEqualTo\", \"threshold\": $2, \"thresholdType\": \"$3\", \"contactEmails\": [$EMAILS_JSON], \"contactGroups\": $groups}"
 }
 cat > /tmp/budget.json <<EOF
 {

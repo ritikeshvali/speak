@@ -111,7 +111,7 @@ practice time, set min replicas to 1 for that hour (costs a little).
 
 ## Cost guard
 
-`EMAIL=you@example.com ./scripts/cost-guard.sh` sets a $20/month budget on `speak-rg`: it emails you at 50%, 80% and
+`EMAIL=you@example.com,you@gmail.com ./scripts/cost-guard.sh` sets a $20/month budget on `speak-rg`: it emails you at 50%, 80% and
 100%, and at 100% a Logic App stops the container app. Azure's cost data lags a few hours, so it can overshoot
 slightly. Restart with `./scripts/cost-guard.sh start`. The Visual Studio subscription also has its own hard
 limit at the $150 monthly credit.
