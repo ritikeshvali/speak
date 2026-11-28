@@ -30,8 +30,9 @@ service cloud.firestore {
       }
 
       match /pieces/{pieceId} {
-        allow read, write: if isOwner(uid)
-          && (request.resource == null || request.resource.data.keys().hasOnly(['best', 'attempts', 'lastScore', 'lastAt']));
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['best', 'attempts', 'lastScore', 'lastAt']);
       }
     }
 
