@@ -46,6 +46,7 @@ def load() -> None:
                     from openpronounce import phones, scorer
 
                     phones._load_model()
+                    phones.phone_vocab()
                     scorer.load_scorer("en")
                     state["pronunciation"] = True
                 except Exception as e:  # keep serving without it
