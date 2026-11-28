@@ -1,6 +1,6 @@
 /* Results: send the take, show progress, then scores, the marked-up reading, the chart and tips. */
 
-import {$, esc, showScreen} from "../core/dom.js";
+import {$, esc, sheet, showScreen} from "../core/dom.js";
 import * as lib from "../content/library.js";
 import {drawTake} from "./chart.js";
 
@@ -14,7 +14,7 @@ const LABELS = {
 };
 const STAGE = {uploading: "Sending your take…", queued: "Waiting for the scorer…", running: "Listening to your take…"};
 
-export function createResults({services: {scorer, stats}, go, header}) {
+export function createResults({services: {scorer, stats, share}, go, header}) {
   let piece = null, blob = null;
 
   async function run(p, b) {
@@ -57,12 +57,32 @@ export function createResults({services: {scorer, stats}, go, header}) {
       <h2>Your take, second by second</h2><div class="fig" id="fig"></div>
       <div class="legend"><span><i style="background:var(--cob)"></i>Loudness</span><span><i style="background:var(--ink)"></i>Pitch</span><span><i style="background:color-mix(in srgb,var(--rec) 30%,transparent)"></i>Pause over 0.5 s</span></div>
       <audio controls src="${URL.createObjectURL(blob)}"></audio>
-      <div class="acts"><button type="button" class="pri" id="again">Try again</button><button type="button" id="next">Next piece</button></div>`;
+      <div class="acts"><button type="button" class="pri" id="again">Try again</button><button type="button" id="share" ${share.available() ? "" : "hidden"}>Share</button><button type="button" id="next">Next piece</button></div>`;
     for (const t of r.tips) { const li = document.createElement("li"); li.textContent = t; $("#tips").appendChild(li); }
     renderReading(r);
     drawTake($("#fig"), r.chart);
     $("#again").onclick = () => go.read(piece.id);
     $("#next").onclick = () => go.read(lib.next(piece).id);
+    $("#share").onclick = () => shareResult(r);
+  }
+
+  async function shareResult(r) {
+    const btn = $("#share");
+    btn.disabled = true;
+    try {
+      const link = await share.create(piece, r);
+      if (await share.native(link)) return;
+      sheet("Share your result", `<p class="sample">Anyone with this link sees your name, the piece and your scores.</p>
+        <input id="shareUrl" readonly value="${esc(link.url)}" style="width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line)">
+        <div class="acts"><button type="button" class="pri" id="copyLink">Copy link</button>
+        <a class="btn" id="wa" href="${esc(link.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></div>`);
+      $("#copyLink").onclick = async () => {
+        try { await navigator.clipboard.writeText(link.url); $("#copyLink").textContent = "Copied"; }
+        catch (e) { $("#shareUrl").select(); }
+      };
+    } catch (e) {
+      sheet("Couldn't share", `<p>${esc(e.message || e)}</p>`);
+    } finally { btn.disabled = false; }
   }
 
   /** The text again, marked up: slipped sounds, missed words, fillers, pauses. */

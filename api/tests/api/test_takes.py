@@ -50,9 +50,9 @@ def test_silent_take_fails_with_message(take):
     assert d["status"] == "failed" and "silent" in d["error"]
 
 
-def test_daily_limit(take, monkeypatch):
+def test_global_daily_limit(take, monkeypatch):
     hyp, wav = take
-    monkeypatch.setenv("DAILY_LIMIT", "1")
+    monkeypatch.setenv("GLOBAL_DAILY_LIMIT", "1")
     client, _ = make_client(hyp, settings=Settings())
     ok = client.post("/v1/takes", files={"audio": ("t.wav", wav, "audio/wav")}, data={"text": TEXT})
     no = client.post("/v1/takes", files={"audio": ("t.wav", wav, "audio/wav")}, data={"text": TEXT})

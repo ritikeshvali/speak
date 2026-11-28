@@ -13,15 +13,16 @@ def _list(name: str, default: str = "") -> list[str]:
 @dataclass(frozen=True)
 class Settings:
     cors_origins: list[str] = field(default_factory=lambda: _list("CORS_ORIGINS", "http://localhost:8080"))
-    # sign-in: empty client id = off
-    google_client_id: str = field(default_factory=lambda: os.getenv("GOOGLE_CLIENT_ID", ""))
-    allowed_emails: frozenset[str] = field(default_factory=lambda: frozenset(e.lower() for e in _list("ALLOWED_EMAILS")))
-    daily_limit: int = field(default_factory=lambda: int(os.getenv("DAILY_LIMIT", "60")))
+    # sign-in: the Firebase project id; empty = sign-in off (local development)
+    firebase_project_id: str = field(default_factory=lambda: os.getenv("FIREBASE_PROJECT_ID", ""))
+    daily_limit: int = field(default_factory=lambda: int(os.getenv("DAILY_LIMIT", "30")))                  # per user
+    global_daily_limit: int = field(default_factory=lambda: int(os.getenv("GLOBAL_DAILY_LIMIT", "300")))   # everyone
     # takes
     max_upload_bytes: int = 15 * 1024 * 1024
     max_seconds: float = field(default_factory=lambda: float(os.getenv("MAX_SECONDS", "240")))
     min_seconds: float = 2.0
     job_ttl_seconds: int = 15 * 60
+    max_queued: int = 3
     # models
     whisper_model: str = field(default_factory=lambda: os.getenv("WHISPER_MODEL", "base.en"))
     pronunciation: bool = field(default_factory=lambda: os.getenv("PRONUNCIATION", "1") == "1")

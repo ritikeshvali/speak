@@ -17,3 +17,18 @@ def test_job_done_failed_and_rejected():
     assert _wait(q, q.submit(no)).error == "No speech was heard."
     def boom(): raise RuntimeError("x")
     assert _wait(q, q.submit(boom)).error.startswith("Scoring failed")
+
+
+def test_queue_is_bounded():
+    import threading
+    import pytest
+    from app.services.jobs import QueueFull
+    gate = threading.Event()
+    q = JobQueue(max_queued=2)
+    q.submit(gate.wait)            # running (blocks the worker)
+    time.sleep(0.05)
+    q.submit(lambda: 1)
+    q.submit(lambda: 2)            # two queued
+    with pytest.raises(QueueFull):
+        q.submit(lambda: 3)
+    gate.set()

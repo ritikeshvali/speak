@@ -1,9 +1,14 @@
-"""Google sign-in. Authentication: Google signs an ID token and we check it.
-Authorization: only emails on the allowlist get in. With no client id configured, sign-in is off."""
+"""Firebase sign-in (Google accounts).
+
+Authentication: the web app signs you in with Firebase, which gives it an ID token (a JWT signed by Google,
+valid for an hour). We check the signature, that it was issued for our Firebase project, and that it hasn't
+expired; the token's `user_id` is your uid. With no project id configured, sign-in is off (local development).
+"""
 
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 
 
 class AuthError(Exception):
@@ -12,27 +17,33 @@ class AuthError(Exception):
         self.status, self.message = status, message
 
 
-class GoogleAuth:
-    def __init__(self, client_id: str, allowed: frozenset[str]):
-        self.client_id, self.allowed = client_id, allowed
-        self._cache: dict[str, tuple[str, float]] = {}  # token -> (email, expiry)
+@dataclass(frozen=True)
+class User:
+    uid: str
+    email: str = ""
+    name: str = ""
+
+
+class FirebaseAuth:
+    def __init__(self, project_id: str):
+        self.project_id = project_id
+        self._cache: dict[str, tuple[User, float]] = {}  # token -> (user, expiry)
 
     @property
     def enabled(self) -> bool:
-        return bool(self.client_id)
+        return bool(self.project_id)
 
-    def user(self, authorization: str) -> str | None:
-        """The caller's email, None when sign-in is off; raises AuthError otherwise."""
+    def user(self, authorization: str, required: bool) -> User | None:
+        """The signed-in user, or None when signed out and not required. Raises AuthError otherwise."""
         if not self.enabled:
             return None
         if not authorization.startswith("Bearer "):
-            raise AuthError(401, "Sign in with Google first.")
-        email = self._verify(authorization.removeprefix("Bearer ").strip())
-        if self.allowed and email not in self.allowed:
-            raise AuthError(403, "This account isn't allowed to use Speak.")
-        return email
+            if required:
+                raise AuthError(401, "Sign in with Google to score your reading.")
+            return None
+        return self._verify(authorization.removeprefix("Bearer ").strip())
 
-    def _verify(self, token: str) -> str:
+    def _verify(self, token: str) -> User:
         hit = self._cache.get(token)
         if hit and hit[1] > time.time():
             return hit[0]
@@ -40,12 +51,13 @@ class GoogleAuth:
         from google.oauth2 import id_token
 
         try:
-            info = id_token.verify_oauth2_token(token, grequests.Request(), self.client_id)
+            info = id_token.verify_firebase_token(token, grequests.Request(), audience=self.project_id)
         except ValueError:
-            raise AuthError(401, "Sign-in expired or invalid. Sign in again.")
-        if not info.get("email_verified"):
-            raise AuthError(401, "Google account email is not verified.")
+            raise AuthError(401, "Sign-in expired. Sign in again.")
+        if not info or not info.get("user_id"):
+            raise AuthError(401, "Sign-in expired. Sign in again.")
+        user = User(uid=info["user_id"], email=info.get("email", ""), name=info.get("name", ""))
         if len(self._cache) > 500:
             self._cache.clear()
-        self._cache[token] = (info["email"].lower(), float(info.get("exp", time.time() + 300)))
-        return self._cache[token][0]
+        self._cache[token] = (user, float(info.get("exp", time.time() + 300)))
+        return user

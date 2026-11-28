@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the scoring API in Azure and run it on Container Apps, scaling to zero.
 # Needs: az CLI logged in (az login) to your Visual Studio subscription.
-# Usage: ./scripts/deploy-api.sh   (optional: GOOGLE_CLIENT_ID=... ALLOWED_EMAILS=you@gmail.com to require sign-in)
+# Usage: FIREBASE_PROJECT_ID=your-project ./scripts/deploy-api.sh   (no project id = sign-in off)
 set -euo pipefail
 
 RG="${RG:-speak-rg}"
@@ -11,9 +11,9 @@ ENV_NAME="${ENV_NAME:-speak-env}"
 APP="${APP:-speak-api}"
 TAG="${TAG:-v$(date +%Y%m%d%H%M)}"
 CORS_ORIGINS="${CORS_ORIGINS:-https://speak.ritikeshvali.com}"
-GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}"   # empty = no sign-in
-ALLOWED_EMAILS="${ALLOWED_EMAILS:-}"
-DAILY_LIMIT="${DAILY_LIMIT:-60}"            # scored takes per day, all users together when sign-in is off
+FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID:-}"   # empty = sign-in off
+DAILY_LIMIT="${DAILY_LIMIT:-30}"                 # scored takes per user per day
+GLOBAL_DAILY_LIMIT="${GLOBAL_DAILY_LIMIT:-300}"  # all users together
 
 cd "$(dirname "$0")/../api"
 az extension add --name containerapp --upgrade -y >/dev/null
@@ -30,9 +30,8 @@ az containerapp env show -n "$ENV_NAME" -g "$RG" -o none 2>/dev/null \
   || az containerapp env create -n "$ENV_NAME" -g "$RG" -l "$LOCATION" -o none
 
 IMAGE="$ACR.azurecr.io/speak-api:$TAG"
-ENVV=(CORS_ORIGINS="$CORS_ORIGINS" DAILY_LIMIT="$DAILY_LIMIT" CPU_THREADS=2)
-[ -n "$GOOGLE_CLIENT_ID" ] && ENVV+=(GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID")
-[ -n "$ALLOWED_EMAILS" ] && ENVV+=(ALLOWED_EMAILS="$ALLOWED_EMAILS")
+ENVV=(CORS_ORIGINS="$CORS_ORIGINS" DAILY_LIMIT="$DAILY_LIMIT" GLOBAL_DAILY_LIMIT="$GLOBAL_DAILY_LIMIT" CPU_THREADS=2)
+[ -n "$FIREBASE_PROJECT_ID" ] && ENVV+=(FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID")
 if az containerapp show -n "$APP" -g "$RG" -o none 2>/dev/null; then
   az containerapp update -n "$APP" -g "$RG" --image "$IMAGE" \
     --set-env-vars "${ENVV[@]}" -o none

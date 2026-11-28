@@ -1,35 +1,42 @@
-/* Optional Google sign-in. Off when config.googleClientId is "". */
+/* Google sign-in with Firebase Authentication.
 
-export function createAuth(clientId, onChange = () => {}) {
-  let token = null, email = "";
-  try { token = sessionStorage.getItem("speak.tok"); email = sessionStorage.getItem("speak.email") || ""; } catch (e) {}
+   Sign-in gives the app a Firebase ID token (a signed JWT, valid 1 hour, refreshed automatically).
+   The scoring API checks it; Firestore checks it against the security rules. */
 
-  function set(t) {
-    token = t;
-    try {
-      email = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || "";
-      sessionStorage.setItem("speak.tok", t);
-      sessionStorage.setItem("speak.email", email);
-    } catch (e) {}
-    onChange();
-  }
+import {auth} from "./firebase.js";
+import {GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut}
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-  if (clientId) {
-    const s = document.createElement("script");
-    s.src = "https://accounts.google.com/gsi/client";
-    s.async = true;
-    s.onload = () => {
-      google.accounts.id.initialize({client_id: clientId, callback: r => set(r.credential), auto_select: true, itp_support: true});
-      if (!token) google.accounts.id.prompt();
-    };
-    document.head.appendChild(s);
-  }
+export function createAuth(onChange = () => {}) {
+  let resolveReady;
+  const ready = new Promise(r => (resolveReady = r));
+  if (auth) onAuthStateChanged(auth, user => { resolveReady(); onChange(user); });
+  else resolveReady();
+
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({prompt: "select_account"});
 
   return {
-    enabled: !!clientId,
-    token: () => token,
-    email: () => email,
-    signIn: () => window.google && google.accounts.id.prompt(),
-    signOut() { token = null; try { sessionStorage.removeItem("speak.tok"); } catch (e) {} onChange(); },
+    enabled: !!auth,
+    ready,                                                  // resolves once Firebase knows if you're signed in
+    user: () => auth?.currentUser || null,
+    name: () => auth?.currentUser?.displayName || "Reader",
+    email: () => auth?.currentUser?.email || "",
+    /** The current ID token (refreshed when near expiry), or null when signed out. */
+    token: async () => (auth?.currentUser ? auth.currentUser.getIdToken() : null),
+
+    async signIn() {
+      if (!auth) return;
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        // some home-screen apps can't open pop-ups: fall back to a full-page redirect
+        if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+          return signInWithRedirect(auth, provider);
+        }
+        if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") throw e;
+      }
+    },
+    signOut: () => auth && signOut(auth),
   };
 }

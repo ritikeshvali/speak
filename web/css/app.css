@@ -144,3 +144,6 @@ audio{width:100%;margin-top:14px}
 .toast{position:fixed;top:8px;left:8px;right:8px;z-index:20;background:#ff3b30;color:#fff;padding:10px 12px;border-radius:10px;font-size:14px}
 .k-mis{text-decoration:underline wavy var(--rec)}
 .k-miss{text-decoration:line-through}
+.avatar{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:var(--cob);color:#fff;font-weight:700}
+.sheet .body .acts{margin-top:12px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:600;text-decoration:none}

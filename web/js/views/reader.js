@@ -7,7 +7,7 @@ const STATUS = {waking: ["", "Waking scorer"], loading: ["warm", "Loading models
                 basic: ["ready", "Scorer ready (basic)"], offline: ["down", "Scorer offline"]};
 const MAX_SECONDS = 235;
 
-export function createReader({services: {scorer, recorder, dictionary, speech}, go}) {
+export function createReader({services: {scorer, recorder, dictionary, speech, auth}, go}) {
   let piece = null, tick = null;
 
   function renderText() {
@@ -96,6 +96,7 @@ export function createReader({services: {scorer, recorder, dictionary, speech}, 
       if (blob) go.result(piece, blob);
       return;
     }
+    if (auth.enabled && !auth.user()) return askSignIn();
     scorer.warm(setStatus);
     const bars = $("#meter");
     bars.innerHTML = "<b></b>".repeat(8);
@@ -116,6 +117,12 @@ export function createReader({services: {scorer, recorder, dictionary, speech}, 
       $("#timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       if (s >= MAX_SECONDS && recorder.recording) toggleRecord();
     }, 250);
+  }
+
+  function askSignIn() {
+    sheet("Sign in to score your reading", `<p>Scores, best results and your streak are saved to your Google account, so they're there on any device.</p>
+      <div class="acts"><button type="button" class="pri" id="gsi">Sign in with Google</button></div>`);
+    $("#gsi").onclick = async () => { $("#sheet").classList.remove("on"); await auth.signIn(); };
   }
 
   // ---- events (bound once)
@@ -144,7 +151,11 @@ export function createReader({services: {scorer, recorder, dictionary, speech}, 
   $("#listen").onclick = () => speech.toggle(piece.text);
   $("#back").onclick = () => { stop(); go.home(); };
   $("#recBtn").onclick = toggleRecord;
-  $("#file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) go.result(piece, f); };
+  $("#file").onchange = e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (f && auth.enabled && !auth.user()) return askSignIn();
+    if (f) go.result(piece, f);
+  };
 
   return {open, current: () => piece};
 }
