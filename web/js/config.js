@@ -6,7 +6,7 @@ export default {
   // Firestore security rules decide who can read what. null = accounts off.
   firebase: {
     apiKey: "AIzaSyBAe5eBvw3n32RaGOxCRLLortIBmoaaGyc",
-    authDomain: "speak-938c9.firebaseapp.com",
+    authDomain: "speak.ritikeshvali.com",   // our own domain: helper files are copied in at deploy (pages.yml)
     projectId: "speak-938c9",
     appId: "1:662490348262:web:181eb1e3aeef71fd845927",
   },
