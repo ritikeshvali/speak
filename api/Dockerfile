@@ -15,8 +15,8 @@ ENV HF_HOME=/models/hf \
     WHISPER_MODEL=base.en \
     PRONUNCIATION=1 \
     PYTHONUNBUFFERED=1
-COPY app/__init__.py app/download_models.py app/
-RUN python -m app.download_models
+COPY app/__init__.py app/bootstrap.py app/
+RUN python -m app.bootstrap
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
 COPY app app

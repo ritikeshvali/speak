@@ -1,4 +1,5 @@
-"""Run at image build time so models are baked into the image (no downloads on cold start)."""
+"""Run once at image build time (see Dockerfile): download every model file into the image,
+so the container never needs the network to load them."""
 import os
 
 import nltk

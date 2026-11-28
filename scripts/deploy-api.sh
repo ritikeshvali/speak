@@ -48,5 +48,5 @@ fi
 URL="https://$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)"
 echo
 echo "API: $URL"
-echo "Check: curl $URL/warm"
-echo "Put this URL in docs/config.js as apiBase."
+echo "Check: curl $URL/v1/health"
+echo "Put this URL in web/js/config.js as apiBase."

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2340e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Speak">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Speak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <button class="logo" id="goHome" type="button">Speak</button>
+  <div class="stats"><span class="pill" id="streak">0 day streak</span><span class="pill" id="level">Lv 1</span><span class="lvl" aria-hidden="true"><i id="lvlbar" style="width:0%"></i></span><span id="acct"></span></div>
+</header>
+
+<main id="home" data-screen>
+  <section class="hero"><div class="wrap">
+    <small>Today's piece</small>
+    <h1 id="todayTitle"></h1>
+    <p id="todayBy"></p>
+    <blockquote id="todayLine"></blockquote>
+    <button type="button" id="todayGo">Read it aloud</button>
+  </div></section>
+  <div class="wrap">
+    <button type="button" class="wod" id="wod"></button>
+    <div class="chips" role="group" aria-label="Sections" id="chips"></div>
+    <ul class="list" id="pieces"></ul>
+    <h2>Recent takes</h2>
+    <ul class="list" id="recent"></ul>
+    <p class="sample">Your stats stay on this device. Pieces are public domain, except the Ideas piece, written for Speak.</p>
+  </div>
+</main>
+
+<main id="read" data-screen class="reader" hidden>
+  <div class="wrap">
+    <div class="rhead"><button type="button" class="ghost" id="back">Back</button><button type="button" class="ghost" id="listen">Listen</button></div>
+    <h1 class="title" id="rTitle"></h1>
+    <p class="by"><span id="rBy"></span> <button type="button" class="info" id="infoBtn" aria-expanded="false" aria-label="About the author and context">i</button></p>
+    <div class="over" id="infoBox" hidden></div>
+    <div class="text" id="rText"></div>
+    <button type="button" class="pri" id="overBtn" style="margin-top:22px">What the whole piece means</button>
+    <div class="over" id="over" hidden></div>
+  </div>
+  <div class="dock"><div class="wrap">
+    <div class="side"><span class="dot" id="dot"><i></i><span id="dotTxt">Scorer</span></span></div>
+    <button type="button" class="rec" id="recBtn" aria-label="Record"><i></i></button>
+    <div class="side r"><span class="meter" id="meter" hidden></span><span class="timer" id="timer">0:00</span><label class="btn ghost" for="file" style="min-height:38px;padding:0 12px;font-size:14px">Upload</label><input type="file" id="file" accept="audio/*" hidden></div>
+  </div><div class="live" id="live"></div></div>
+</main>
+
+<main id="result" data-screen class="res" hidden>
+  <div class="wrap">
+    <div class="rhead"><button type="button" class="ghost" id="back2">Back to text</button></div>
+    <div id="resBody"></div>
+  </div>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="pan">
+  <h3 id="shT"></h3><div class="body" id="shB"></div>
+  <div class="acts"><button type="button" class="pri" id="shClose">Got it</button></div>
+</div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
