@@ -7,7 +7,7 @@ RUN apt-get update \
 WORKDIR /srv
 COPY requirements.txt requirements.lock ./
 # torch from the CPU-only index (no CUDA), then every other package at its locked version
-RUN pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu \
+RUN pip install --no-cache-dir torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir --no-deps -r requirements.lock
 
 ENV HF_HOME=/models/hf \

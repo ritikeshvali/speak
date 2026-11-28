@@ -52,7 +52,6 @@ filelock==4.3.2
     # via
     #   huggingface-hub
     #   torch
-    #   triton
 flatbuffers==25.12.19
     # via onnxruntime
 fsspec==2026.9.0
@@ -137,6 +136,7 @@ numpy==2.4.6
     #   nvidia-cusolver-cu12
     #   torch
     # via
+    #   nvidia-cufft-cu12
     #   nvidia-cusolver-cu12
     #   nvidia-cusparse-cu12
     #   torch
@@ -208,6 +208,8 @@ scipy==1.17.1
     #   librosa
     #   openpronounce
     #   scikit-learn
+setuptools==84.2.1
+    # via triton
 shellingham==1.5.4
     # via typer
 soundfile==0.14.0
@@ -218,7 +220,7 @@ soxr==1.1.0
     # via librosa
 starlette==1.10.0
     # via fastapi
-sympy==1.13.1
+sympy==1.14.0
 threadpoolctl==3.8.0
     # via scikit-learn
 tokenizers==0.23.3
