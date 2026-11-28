@@ -1,0 +1,12 @@
+# torch (CPU build) is installed first in the Dockerfile
+fastapi>=0.110,<1
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+numpy>=1.26,<3
+praat-parselmouth>=0.4.4
+faster-whisper>=1.1,<2
+openpronounce==1.1.0
+transformers>=4.40
+google-auth>=2.29
+requests>=2.31
+nltk>=3.9

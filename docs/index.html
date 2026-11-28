@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2340e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Speak">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Speak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* VOICE everyday: a calm reading companion with a game layer
+   IDEA a recording-studio cue card: the text is the script, the red button is "on air"
+   PICTURE the piece itself, set large; after a take, a waveform of your voice with pauses marked
+   COLOUR white / deep night, cobalt as the dominant field, on-air red only for recording
+   TYPE Literata for the words you read, Instrument Sans for the controls
+   LAYOUT one column, max 680px; sticky record dock at the bottom on every width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f1f);--ink:light-dark(#14142b,#ecebff);--mut:light-dark(#5b5f7d,#a6a9cc);--cob:light-dark(#2340e0,#6378ff);--cobd:light-dark(#1a2fb0,#3d50d8);--soft:light-dark(#eef1ff,#191c38);--line:light-dark(#dde2f6,#2a2e55);--rec:#ff3b30;--good:light-dark(#0f8a5f,#3dd59c);--warn:light-dark(#b25e00,#ffb44d);--card:light-dark(#ffffff,#15172c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button,label.btn{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;background:var(--soft);color:var(--ink)}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--cob);outline-offset:2px}
+button.pri{background:var(--cob);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line)}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:680px;margin:0 auto}
+.logo{font:700 22px/1 "Instrument Sans";letter-spacing:-.02em;background:none;padding:0;min-height:0}
+.stats{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+.pill{background:var(--soft);border-radius:999px;padding:5px 11px;white-space:nowrap;color:var(--ink);font-weight:600}
+.lvl{width:64px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.lvl i{display:block;height:100%;background:var(--cob)}
+.hero{background:var(--cob);color:#fff}
+.hero .wrap{padding-block:22px 26px}
+.hero small{opacity:.8;font-size:14px}
+.hero h1{font:600 clamp(30px,7vw,44px)/1.05 Literata,Georgia,serif;letter-spacing:-.02em;margin:6px 0 4px;text-wrap:balance}
+.hero p{margin:0 0 16px;opacity:.9}
+.hero button{background:#fff;color:var(--cobd)}
+.hero blockquote{margin:0 0 18px;font:17px/1.5 Literata,Georgia,serif;opacity:.95;border-left:2px solid rgba(255,255,255,.5);padding-left:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:18px 0 6px}
+.chips button{min-height:38px;flex:none;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-bottom:1px solid var(--line)}
+.list button{width:100%;background:none;border-radius:0;justify-content:space-between;padding:12px 2px;text-align:left;font-weight:400;min-height:60px}
+.list b{display:block;font:600 17px/1.3 Literata,Georgia,serif}
+.list span.m{font-size:14px;color:var(--mut)}
+.score{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--cob)}
+h2{font-size:15px;color:var(--mut);font-weight:600;margin:26px 0 6px}
+.empty{color:var(--mut);font-size:15px;padding:8px 0}
+.reader{padding-bottom:150px}
+.rhead{display:flex;align-items:center;gap:8px;padding-top:6px}
+.rhead button{min-height:40px}
+.title{font:600 clamp(28px,6vw,40px)/1.08 Literata,Georgia,serif;letter-spacing:-.02em;margin:14px 0 2px;text-wrap:balance}
+.by{color:var(--mut);margin:0 0 18px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.text{font:clamp(19px,4.6vw,22px)/1.62 Literata,Georgia,serif}
+.text p{margin:0}
+.text.prose p{margin:0 0 .8em}
+.text .gap{height:.9em}
+.w{border-radius:4px;cursor:pointer}
+.w:hover{background:var(--soft)}
+.w.g{text-decoration:underline dotted var(--cob) 2px;text-underline-offset:4px}
+.hint{font-size:14px;color:var(--mut);margin:-8px 0 16px}
+.blk{margin-bottom:.4em}
+.info{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font:italic 700 14px/1 Literata,Georgia,serif;background:var(--soft);color:var(--cob);vertical-align:1px;margin-left:4px}
+.info[aria-expanded=true]{background:var(--cob);color:#fff}
+.w.sel{background:color-mix(in srgb,var(--cob) 18%,transparent)}
+.wm{font:15px/1.5 "Instrument Sans",system-ui,sans-serif;background:var(--soft);border-left:3px solid var(--cob);border-radius:0 10px 10px 0;padding:8px 12px;margin:4px 0 8px}
+.wm b{margin-right:8px}
+.wod{display:flex;gap:14px;align-items:baseline;background:var(--soft);border-radius:16px;padding:14px 16px;margin-top:18px;width:100%;text-align:left;font-weight:400;min-height:0;justify-content:flex-start;flex-wrap:wrap}
+.wod .k{font-size:13px;color:var(--mut);width:100%}
+.wod b{font:600 24px/1.1 Literata,Georgia,serif}
+.wod q{font:italic 15px/1.4 Literata,Georgia,serif;color:var(--mut);width:100%}
+.w:active{background:color-mix(in srgb,var(--cob) 22%,transparent)}
+.mean{font:600 14px/1 "Instrument Sans",system-ui,sans-serif;background:none;color:var(--cob);padding:0;min-height:36px;margin:2px 0 4px}
+.mean[aria-expanded=true]{color:var(--mut)}
+.note,.over{font:16px/1.55 "Instrument Sans",system-ui,sans-serif;background:var(--soft);border-radius:14px;padding:14px 16px;margin:4px 0 14px}
+.note p,.over p{margin:0 0 8px}
+.note .ll{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.note .ll dt{font:italic 15px/1.4 Literata,Georgia,serif;margin-top:8px}
+.note .ll dd{margin:2px 0 0;color:var(--ink)}
+.note button{min-height:36px;font-size:14px;margin-top:4px}
+.src{font-size:13px;color:var(--mut)}
+.dock{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.dock .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0}
+.rec{width:64px;height:64px;min-height:64px;border-radius:50%;background:var(--rec);color:#fff;padding:0;flex:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--rec) 18%,transparent)}
+.rec i{width:22px;height:22px;border-radius:50%;background:#fff}
+.rec.on i{border-radius:5px}
+.rec.on{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--rec) 10%,transparent)}}
+@media (prefers-reduced-motion:reduce){.rec.on{animation:none}}
+.dock .side{display:flex;gap:8px;flex:1}
+.dock .side.r{justify-content:flex-end}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--rec);min-width:48px;text-align:center}
+.live{font-size:14px;color:var(--mut);margin-top:6px;min-height:1.5em;max-width:680px;margin-inline:auto}
+.res{padding-bottom:40px}
+.big{display:flex;align-items:flex-end;gap:16px;background:var(--cob);color:#fff;border-radius:20px;padding:20px 22px;margin-top:10px}
+.big .n{font:700 clamp(64px,18vw,96px)/.9 "Instrument Sans";letter-spacing:-.04em}
+.big .s{padding-bottom:8px}
+.big .s b{display:block;font-size:20px}
+.big .s span{opacity:.85;font-size:15px}
+.met{display:grid;gap:14px;margin-top:20px}
+.row .h{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.row .h b{font-weight:600}
+.row .h span{color:var(--mut);white-space:nowrap}
+.bar{height:10px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--cob)}
+.row .note{font-size:14px;color:var(--mut);margin-top:3px}
+.fig{position:relative;height:190px;margin-top:8px;background:var(--soft);border-radius:14px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.coach{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:20px}
+.coach h3{margin:0 0 8px;font-size:17px}
+.coach ul{margin:0;padding-left:20px}
+.coach li{margin-bottom:6px}
+.coach .who{font-size:13px;color:var(--mut);margin-top:8px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+audio{width:100%;margin-top:14px}
+.sheet{position:fixed;inset:0;background:rgba(10,10,30,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.on{display:flex}
+.sheet .pan{background:var(--bg);width:100%;max-width:680px;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px))}
+.sheet h3{margin:0 0 6px;font:600 24px/1.2 Literata,Georgia,serif}
+.sheet .body{font-size:16px;color:var(--ink)}
+.sheet .body ol{padding-left:20px;margin:8px 0}
+.sheet .acts{margin-top:16px}
+.busy{color:var(--mut)}
+[hidden]{display:none!important}
+.sample{font-size:13px;color:var(--mut);margin-top:8px}
+.dot{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}
+.dot i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dot.warm i{background:var(--warn)}
+.dot.ready i{background:var(--good)}
+.dot.down i{background:var(--rec)}
+.meter{display:flex;gap:2px;align-items:center;height:22px}
+.meter b{width:3px;border-radius:2px;background:var(--rec);height:3px;transition:height .08s}
+.signin{min-height:36px;font-size:14px}
+.acct{font-size:13px;color:var(--mut)}
+.read2{font:clamp(18px,4.4vw,20px)/1.7 Literata,Georgia,serif;margin-top:8px}
+.read2 p{margin:0}
+.read2 .gap{height:.8em}
+.read2 .x{border-radius:4px;padding:0 1px}
+.read2 .mis{text-decoration:underline wavy var(--rec) 2px;text-underline-offset:5px;cursor:pointer}
+.read2 .miss{color:var(--mut);text-decoration:line-through}
+.read2 .sub{text-decoration:underline dotted var(--warn) 2px;text-underline-offset:5px}
+.ps{display:inline-block;font:600 11px/1 "Instrument Sans",sans-serif;padding:3px 5px;border-radius:6px;vertical-align:3px;margin:0 2px;background:var(--soft);color:var(--mut)}
+.ps.mid{background:color-mix(in srgb,var(--rec) 18%,transparent);color:var(--ink)}
+.fl{display:inline-block;font:600 11px/1 "Instrument Sans",sans-serif;padding:3px 5px;border-radius:6px;vertical-align:3px;margin:0 2px;background:color-mix(in srgb,var(--warn) 25%,transparent);color:var(--ink)}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.ph{font-size:14px;color:var(--mut);margin:4px 0 8px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--cob);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{background:color-mix(in srgb,var(--rec) 12%,transparent);border-radius:12px;padding:12px 14px;margin-top:20px}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="logo" id="goHome" type="button">Speak</button>
+  <div class="stats"><span class="pill" id="streak">0 day streak</span><span class="pill" id="level">Lv 1</span><span class="lvl" aria-hidden="true"><i id="lvlbar" style="width:0%"></i></span><span id="acct"></span></div>
+</header>
+
+<main id="home">
+  <section class="hero"><div class="wrap">
+    <small>Today's piece</small>
+    <h1 id="todayTitle"></h1>
+    <p id="todayBy"></p>
+    <blockquote id="todayLine"></blockquote>
+    <button type="button" id="todayGo">Read it aloud</button>
+  </div></section>
+  <div class="wrap">
+    <button type="button" class="wod" id="wod"></button>
+    <div class="chips" role="group" aria-label="Sections" id="chips"></div>
+    <ul class="list" id="pieces"></ul>
+    <h2>Recent takes</h2>
+    <ul class="list" id="recent"></ul>
+    <p class="sample">Your stats stay on this device. Pieces are public domain, except the Ideas piece, written for Speak.</p>
+  </div>
+</main>
+
+<main id="read" class="reader" hidden>
+  <div class="wrap">
+    <div class="rhead"><button type="button" class="ghost" id="back">Back</button><button type="button" class="ghost" id="listen">Listen</button></div>
+    <h1 class="title" id="rTitle"></h1>
+    <p class="by"><span id="rBy"></span> <button type="button" class="info" id="infoBtn" aria-expanded="false" aria-label="About the author and context">i</button></p>
+    <div class="over" id="infoBox" hidden></div>
+    <div class="text" id="rText"></div>
+    <button type="button" class="pri" id="overBtn" style="margin-top:22px">What the whole piece means</button>
+    <div class="over" id="over" hidden></div>
+  </div>
+  <div class="dock"><div class="wrap">
+    <div class="side"><span class="dot" id="dot"><i></i><span id="dotTxt">Scorer</span></span></div>
+    <button type="button" class="rec" id="recBtn" aria-label="Record"><i></i></button>
+    <div class="side r"><span class="meter" id="meter" hidden></span><span class="timer" id="timer">0:00</span><label class="btn ghost" for="file" style="min-height:38px;padding:0 12px;font-size:14px">Upload</label><input type="file" id="file" accept="audio/*" hidden></div>
+  </div><div class="live" id="live"></div></div>
+</main>
+
+<main id="result" class="res" hidden>
+  <div class="wrap">
+    <div class="rhead"><button type="button" class="ghost" id="back2">Back to text</button></div>
+    <div id="resBody"></div>
+  </div>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="pan">
+  <h3 id="shT"></h3><div class="body" id="shB"></div>
+  <div class="acts"><button type="button" class="pri" id="shClose">Got it</button></div>
+</div></div>
+
+<script src="config.js?v=1"></script>
+<script src="content.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
