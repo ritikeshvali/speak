@@ -1,5 +1,5 @@
 /* App shell cache. Bump VERSION when you deploy changes. API calls are never cached. */
-const VERSION = "speak-v1";
+const VERSION = "speak-v2";
 const SHELL = ["./", "index.html", "app.js", "content.js", "config.js", "manifest.webmanifest", "icon.svg", "icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
