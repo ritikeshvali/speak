@@ -3,6 +3,7 @@
 import {$, esc, sheet, showScreen} from "../core/dom.js";
 import * as lib from "../content/library.js";
 import {drawTake} from "./chart.js";
+import {summarize} from "../core/lipmetrics.js";
 
 const LABELS = {
   pronunciation: ["Pronunciation", "How clearly each sound came out, from a model trained on human ratings"],
@@ -15,10 +16,10 @@ const LABELS = {
 const STAGE = {uploading: "Sending your take…", queued: "Waiting for the scorer…", running: "Listening to your take…"};
 
 export function createResults({services: {scorer, stats, share}, go, header}) {
-  let piece = null, blob = null;
+  let piece = null, blob = null, face = null;
 
-  async function run(p, b) {
-    piece = p; blob = b;
+  async function run(p, b, f = null) {
+    piece = p; blob = b; face = f;
     showScreen("result");
     $("#resBody").innerHTML = `<p style="margin-top:30px"><span class="spin"></span><span id="prog">Sending your take…</span></p><p class="sample">Scoring runs on open-source models and takes about twice as long as your reading. The first take after a while also wakes the scorer.</p>`;
     try {
@@ -50,6 +51,7 @@ export function createResults({services: {scorer, stats, share}, go, header}) {
       <div class="big"><div class="n">${r.overall}</div><div class="s"><b>${headline}</b><span>+${saved.xp} XP · ${esc(piece.title)}</span></div></div>
       <div class="met">${rows}</div>
       ${r.pronunciation_model ? "" : `<p class="sample">Pronunciation scoring was unavailable for this take, so these are timing and pitch scores only.</p>`}
+      ${face ? `<div class="lips" id="lips"></div>` : ""}
       <div class="coach"><h3>Coach</h3><ul id="tips"></ul></div>
       <h2>Your reading</h2>
       <div class="key"><span><span class="ps mid">0.8s</span>stopped mid-phrase</span><span><span class="ps">0.4s</span>pause</span><span><span class="fl">um</span>filler</span><span class="k-mis">sound slipped</span><span class="k-miss">missed</span></div>
@@ -59,6 +61,7 @@ export function createResults({services: {scorer, stats, share}, go, header}) {
       <audio controls src="${URL.createObjectURL(blob)}"></audio>
       <div class="acts"><button type="button" class="pri" id="again">Try again</button><button type="button" id="share" ${share.available() ? "" : "hidden"}>Share</button><button type="button" id="next">Next piece</button></div>`;
     for (const t of r.tips) { const li = document.createElement("li"); li.textContent = t; $("#tips").appendChild(li); }
+    if (face) renderLips(summarize(face, {syllablesPerSec: r.wpm * 1.45 / 60}));
     renderReading(r);
     drawTake($("#fig"), r.chart);
     $("#again").onclick = () => go.read(piece.id);
@@ -83,6 +86,33 @@ export function createResults({services: {scorer, stats, share}, go, header}) {
     } catch (e) {
       sheet("Couldn't share", `<p>${esc(e.message || e)}</p>`);
     } finally { btn.disabled = false; }
+  }
+
+  /** Experimental camera card. Numbers are relative to your face size, so distance from the camera doesn't matter. */
+  function renderLips(m) {
+    const box = $("#lips");
+    const pct = v => Math.round(v * 100);
+    const row = (k, v, note) => `<div class="lr"><b>${k}</b><span>${v}</span><em>${note}</em></div>`;
+    box.innerHTML = `<h3>Lips and jaw <span class="tag">experimental</span></h3>` + (m.ok ? `
+      ${row("Mouth opening", pct(m.opening * 10) / 10 + "%", "Typical gap between the lips while speaking, as a share of face height")}
+      ${row("Movement", pct(m.range * 10) / 10 + "%", "How much that gap changed between sounds. More range usually means clearer vowels")}
+      ${row("Moves per second", m.movesPerSec.toFixed(1), m.ratio == null ? "Open and close cycles while you spoke" : `About ${pct(m.ratio)}% of your syllable rate`)}
+      ${row("Moved with your voice", m.sync.toFixed(2), "Correlation of mouth opening with loudness, 0 to 1")}
+      ${lipTrace(m.trace)}` : `<p class="sample">${esc(m.reason || "Not enough to measure.")}</p>`) +
+      `<ul>${m.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <p class="sample">Face in view ${pct(m.faceRate)}% of the time. Measured on this device; video isn't uploaded or saved. Doesn't affect your score.</p>`;
+  }
+
+  function lipTrace(tr) {
+    if (!tr || tr.length < 2) return "";
+    const W = 320, H = 60, t0 = tr[0][0], t1 = tr.at(-1)[0] || 1, mx = Math.max(...tr.map(p => p[1])) || 1;
+    const x = t => ((t - t0) / Math.max(0.001, t1 - t0) * W).toFixed(1);
+    const lv = tr.map(p => `${x(p[0])},${(H - p[2] * H).toFixed(1)}`).join(" ");
+    const op = tr.map(p => `${x(p[0])},${(H - p[1] / mx * (H - 4)).toFixed(1)}`).join(" ");
+    return `<svg class="ltr" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Mouth opening and loudness over time">
+      <polygon points="0,${H} ${lv} ${W},${H}" fill="color-mix(in srgb,var(--cob) 18%,transparent)"/>
+      <polyline points="${op}" fill="none" stroke="var(--ink)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Mouth opening</span><span><i style="background:color-mix(in srgb,var(--cob) 30%,transparent)"></i>Loudness</span></div>`;
   }
 
   /** The text again, marked up: slipped sounds, missed words, fillers, pauses. */

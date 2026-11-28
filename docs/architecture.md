@@ -61,3 +61,7 @@ the two models faked and synthetic audio. GitHub Actions runs them on every push
 - Job store and daily limit are in memory: fine for one replica; lost on restart.
 - No sign-in by default; the API is open with a daily cap. Set `GOOGLE_CLIENT_ID` and `ALLOWED_EMAILS` to lock it.
 - Scoring takes about 2x the recording on 2 vCPUs.
+
+## Camera experiment (lips and jaw)
+
+Optional, off by default, toggled with the Camera button in the reader. While recording, `services/lips.js` loads MediaPipe Face Landmarker (WASM, from jsDelivr, model from Google storage) on demand and samples the inner-lip gap / face height plus the `jawOpen` blendshape at about 25 fps, tagged with the mic level. `core/lipmetrics.js` turns the samples into opening, movement range, moves per second (compared with the syllable rate from the server's wpm) and voice sync (correlation with loudness). Everything stays on the device and nothing is saved; it does not change the score. Tests: `node --test web/tests/*.test.mjs`.

@@ -40,7 +40,7 @@
 
 <main id="read" data-screen class="reader" hidden>
   <div class="wrap">
-    <div class="rhead"><button type="button" class="ghost" id="back">Back</button><button type="button" class="ghost" id="listen">Listen</button></div>
+    <div class="rhead"><button type="button" class="ghost" id="back">Back</button><span><button type="button" class="ghost" id="camBtn" aria-pressed="false" hidden>Camera</button><button type="button" class="ghost" id="listen">Listen</button></span></div>
     <h1 class="title" id="rTitle"></h1>
     <p class="by"><span id="rBy"></span> <button type="button" class="info" id="infoBtn" aria-expanded="false" aria-label="About the author and context">i</button></p>
     <div class="over" id="infoBox" hidden></div>
@@ -48,7 +48,7 @@
     <button type="button" class="pri" id="overBtn" style="margin-top:22px">What the whole piece means</button>
     <div class="over" id="over" hidden></div>
   </div>
-  <div class="dock"><div class="wrap">
+  <div class="dock"><video class="cam" id="cam" playsinline muted hidden></video><div class="wrap">
     <div class="side"><span class="dot" id="dot"><i></i><span id="dotTxt">Scorer</span></span></div>
     <button type="button" class="rec" id="recBtn" aria-label="Record"><i></i></button>
     <div class="side r"><span class="meter" id="meter" hidden></span><span class="timer" id="timer">0:00</span><label class="btn ghost" for="file" style="min-height:38px;padding:0 12px;font-size:14px">Upload</label><input type="file" id="file" accept="audio/*" hidden></div>

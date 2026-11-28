@@ -1,7 +1,7 @@
 /* Boot: build the services once, build the views, and connect them.
 
    views/     screens; they call services, never fetch, Firestore or localStorage directly
-   services/  api, scorer, recorder, stats (Firestore), share, dictionary, speech, auth (Firebase)
+   services/  api, scorer, recorder, lips (camera, experimental), stats (Firestore), share, dictionary, speech, auth (Firebase)
    content/   the reading library (data + pure functions)
    core/      DOM and date helpers */
 
@@ -10,6 +10,7 @@ import {$, toast} from "./core/dom.js";
 import {createApi} from "./services/api.js";
 import {createAuth} from "./services/auth.js";
 import {createDictionary} from "./services/dictionary.js";
+import {createLips} from "./services/lips.js";
 import {createRecorder} from "./services/recorder.js";
 import {createServerScorer} from "./services/scorer.js";
 import {createShare} from "./services/share.js";
@@ -35,6 +36,7 @@ const services = {
   api, auth, stats,
   scorer: createServerScorer(api),
   recorder: createRecorder(),
+  lips: createLips(),
   share: createShare(auth),
   dictionary: createDictionary(api),
   speech: createSpeech(),
@@ -47,7 +49,7 @@ const results = createResults({services, go, header});
 const shared = createShared({services, go});
 go.home = () => home.show();
 go.read = id => reader.open(id);
-go.result = (piece, blob) => results.run(piece, blob);
+go.result = (piece, blob, face) => results.run(piece, blob, face);
 
 function route() {                               // only one route has its own URL: a shared result
   const m = location.hash.match(/^#s-([A-Za-z0-9]{10,40})$/);

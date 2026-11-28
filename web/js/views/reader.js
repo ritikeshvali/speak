@@ -1,13 +1,13 @@
 /* Reader: the piece, word meanings, verse notes, background, and the record dock. */
 
-import {$, esc, para, sheet, showScreen} from "../core/dom.js";
+import {$, esc, para, sheet, showScreen, toast} from "../core/dom.js";
 import * as lib from "../content/library.js";
 
 const STATUS = {waking: ["", "Waking scorer"], loading: ["warm", "Loading models"], ready: ["ready", "Scorer ready"],
                 basic: ["ready", "Scorer ready (basic)"], offline: ["down", "Scorer offline"]};
 const MAX_SECONDS = 235;
 
-export function createReader({services: {scorer, recorder, dictionary, speech, auth}, go}) {
+export function createReader({services: {scorer, recorder, dictionary, speech, auth, lips}, go}) {
   let piece = null, tick = null;
 
   function renderText() {
@@ -82,6 +82,8 @@ export function createReader({services: {scorer, recorder, dictionary, speech, a
   function stop() {
     clearInterval(tick);
     recorder.cancel();
+    lips.cancel();
+    $("#cam").hidden = true;
     speech.stop();
     $("#recBtn").classList.remove("on");
     $("#meter").hidden = true;
@@ -92,24 +94,32 @@ export function createReader({services: {scorer, recorder, dictionary, speech, a
       clearInterval(tick);
       $("#recBtn").classList.remove("on");
       $("#meter").hidden = true;
+      const face = lips.stop();
+      $("#cam").hidden = true;
       const blob = await recorder.stop();
-      if (blob) go.result(piece, blob);
+      if (blob) go.result(piece, blob, face);
       return;
     }
     if (auth.enabled && !auth.user()) return askSignIn();
     scorer.warm(setStatus);
     const bars = $("#meter");
     bars.innerHTML = "<b></b>".repeat(8);
+    let level = 0;
     try {
-      await recorder.start(level => [...bars.children].forEach((b, i) => {
-        b.style.height = (3 + level * 19 * (0.5 + 0.5 * Math.sin(i + Date.now() / 120))) + "px";
-      }));
+      await recorder.start(l => { level = l; [...bars.children].forEach((b, i) => {
+        b.style.height = (3 + l * 19 * (0.5 + 0.5 * Math.sin(i + Date.now() / 120))) + "px";
+      }); });
     } catch (e) {
       sheet("Microphone needed", "<p>Speak needs the microphone to hear your reading. Allow it in the browser prompt, or in Settings, then Safari, then Microphone.</p>");
       return;
     }
     bars.hidden = false;
     $("#recBtn").classList.add("on");
+    if (lips.enabled) {                          // camera is optional: if it fails, the audio take carries on
+      const cam = $("#cam");
+      cam.hidden = false;
+      lips.start(cam, () => level).catch(e => { cam.hidden = true; toast("Camera off for this take: " + (e.message || e)); });
+    }
     $("#live").textContent = "Recording. Tap the red button when you finish.";
     const t0 = performance.now();
     tick = setInterval(() => {
@@ -148,6 +158,21 @@ export function createReader({services: {scorer, recorder, dictionary, speech, a
     const inf = lib.infoFor(piece.id);
     if (inf) inf.forEach(t => para(box, t)); else para(box, "No background for this piece yet.");
   };
+  function camLabel() {
+    const b = $("#camBtn");
+    b.hidden = !lips.supported;
+    b.setAttribute("aria-pressed", String(lips.enabled));
+    b.textContent = lips.enabled ? "Camera on" : "Camera";
+  }
+  $("#camBtn").onclick = () => {
+    if (!lips.enabled) {
+      sheet("Camera (experimental)", `<p>While you record, the camera watches your lips and jaw and reports how open and how active your mouth was, and whether it moved with your voice.</p>
+        <p>It runs on this device. Video is never uploaded or saved, and these numbers don't change your score.</p>
+        <div class="acts"><button type="button" class="pri" id="camOn">Turn on</button></div>`);
+      $("#camOn").onclick = () => { lips.enabled = true; camLabel(); $("#sheet").classList.remove("on"); };
+    } else { lips.enabled = false; camLabel(); }
+  };
+  camLabel();
   $("#listen").onclick = () => speech.toggle(piece.text);
   $("#back").onclick = () => { stop(); go.home(); };
   $("#recBtn").onclick = toggleRecord;
