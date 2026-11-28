@@ -192,3 +192,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
   .wrap,header.top,.live{max-width:840px}
   .text{font-size:24px}
 }
+/* phones: keep the header on one line, signed in or out */
+.signin,.pill{white-space:nowrap}
+.stats>*{flex:none}
+@media (max-width:439px){
+  .lvl{display:none}
+  .chips{gap:6px}
+  .chips button{font-size:14px;padding:0 12px}
+}
