@@ -29,15 +29,17 @@ jobs:
       # in Safari (which blocks the cross-site storage it needs otherwise). Fresh copy each deploy.
       - name: Fetch Firebase auth helper
         run: |
-          set -euo pipefail
+          set -uo pipefail
           SRC=https://speak-938c9.firebaseapp.com
           mkdir -p web/__/auth web/__/firebase
-          curl -fsSL $SRC/__/auth/handler       -o web/__/auth/handler.html
-          curl -fsSL $SRC/__/auth/handler.js    -o web/__/auth/handler.js
-          curl -fsSL $SRC/__/auth/experiments.js -o web/__/auth/experiments.js
-          curl -fsSL $SRC/__/auth/iframe        -o web/__/auth/iframe.html
-          curl -fsSL $SRC/__/auth/iframe.js     -o web/__/auth/iframe.js
-          curl -fsSL $SRC/__/firebase/init.json -o web/__/firebase/init.json
+          get() { code=$(curl -sSL -o "$2" -w '%{http_code}' "$SRC$1"); echo "$1 -> $code"; [ "$code" = 200 ] || { rm -f "$2"; return 1; }; }
+          get /__/auth/handler        web/__/auth/handler.html || exit 1
+          get /__/auth/handler.js     web/__/auth/handler.js   || exit 1
+          get /__/auth/iframe         web/__/auth/iframe.html  || exit 1
+          get /__/auth/iframe.js      web/__/auth/iframe.js    || exit 1
+          get /__/auth/experiments.js web/__/auth/experiments.js || true
+          # init.json is only served when Firebase Hosting is on; write it from our config instead
+          get /__/firebase/init.json  web/__/firebase/init.json || printf '%s' '{"apiKey":"AIzaSyBAe5eBvw3n32RaGOxCRLLortIBmoaaGyc","appId":"1:662490348262:web:181eb1e3aeef71fd845927","authDomain":"speak.ritikeshvali.com","messagingSenderId":"662490348262","projectId":"speak-938c9","storageBucket":"speak-938c9.firebasestorage.app"}' > web/__/firebase/init.json
           ls -la web/__/auth web/__/firebase
       - uses: actions/upload-pages-artifact@v3
         with:
