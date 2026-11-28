@@ -17,6 +17,10 @@ from typing import Any, Callable
 log = logging.getLogger(__name__)
 
 
+class QueueFull(Exception):
+    """Too many takes waiting; the caller should try again shortly."""
+
+
 class JobRejected(Exception):
     """Raise inside a job for a problem the user should see (e.g. no speech heard)."""
 
@@ -24,6 +28,7 @@ class JobRejected(Exception):
 @dataclass
 class Job:
     id: str
+    owner: str | None = None        # uid of whoever submitted it
     status: str = "queued"          # queued | running | done | failed
     result: Any = None
     error: str | None = None
@@ -32,17 +37,19 @@ class Job:
 
 
 class JobQueue:
-    def __init__(self, ttl_seconds: int = 900):
-        self.ttl = ttl_seconds
+    def __init__(self, ttl_seconds: int = 900, max_queued: int = 3):
+        self.ttl, self.max_queued = ttl_seconds, max_queued
         self._jobs: dict[str, Job] = {}
         self._q: queue.Queue[tuple[Job, Callable[[], Any]]] = queue.Queue()
         self._lock = threading.Lock()
         threading.Thread(target=self._work, daemon=True, name="jobs").start()
 
-    def submit(self, fn: Callable[[], Any]) -> Job:
-        job = Job(id=uuid.uuid4().hex[:16])
+    def submit(self, fn: Callable[[], Any], owner: str | None = None) -> Job:
+        job = Job(id=uuid.uuid4().hex[:16], owner=owner)
         with self._lock:
             self._purge()
+            if sum(1 for j in self._jobs.values() if j.status == "queued") >= self.max_queued:
+                raise QueueFull("Speak is busy right now. Try again in a minute.")
             self._jobs[job.id] = job
         self._q.put((job, fn))
         return job

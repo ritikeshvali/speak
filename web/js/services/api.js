@@ -10,7 +10,7 @@ export function createApi({base, getToken = () => null, onUnauthorized = () => {
   async function request(path, opts = {}) {
     if (!root) throw new ApiError(0, "No API configured in js/config.js");
     const headers = {...(opts.headers || {})};
-    const token = getToken();
+    const token = await getToken();
     if (token) headers.Authorization = "Bearer " + token;
     let r;
     try {

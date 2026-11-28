@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Who can read and write what. Enforced by Google's servers on every request, whatever the app does.
+// See docs/data-model.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // App-wide settings: anyone reads, only you (in the console) write.
+    match /app/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Your profile and progress: only you.
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'createdAt', 'lastSeen', 'xp', 'streak', 'lastDay', 'migrated'])
+        && request.resource.data.get('xp', 0) is number;
+
+      match /takes/{takeId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['pieceId', 'createdAt', 'overall', 'scores', 'wpm', 'seconds', 'tips', 'migrated'])
+          && request.resource.data.overall is number && request.resource.data.overall >= 0 && request.resource.data.overall <= 100;
+        allow update: if false;                       // takes are history: never edited
+      }
+
+      match /pieces/{pieceId} {
+        allow read, write: if isOwner(uid)
+          && (request.resource == null || request.resource.data.keys().hasOnly(['best', 'attempts', 'lastScore', 'lastAt']));
+      }
+    }
+
+    // Shared result cards: anyone with the link reads; only the owner creates or deletes.
+    match /shares/{shareId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'pieceId', 'title', 'overall', 'scores', 'createdAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() < 120
+        && request.resource.data.name is string && request.resource.data.name.size() < 80;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Everything else: closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

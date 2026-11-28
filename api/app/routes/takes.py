@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from ..container import Container
 from ..schemas import TakeCreated, TakeStatus
 from ..services.audio import SR, AudioError, decode
+from ..services.auth import User
+from ..services.jobs import QueueFull
 from ..services.rate_limit import LimitReached
 from .deps import current_user, services
 
@@ -13,7 +15,7 @@ router = APIRouter(prefix="/v1/takes", tags=["takes"])
 
 @router.post("", response_model=TakeCreated, status_code=202)
 def create_take(audio: UploadFile = File(...), text: str = Form(...), kind: str = Form("poem"),
-                user: str | None = Depends(current_user), c: Container = Depends(services)) -> TakeCreated:
+                user: User | None = Depends(current_user), c: Container = Depends(services)) -> TakeCreated:
     s = c.settings
     if kind not in ("poem", "prose"):
         raise HTTPException(400, "kind must be poem or prose.")
@@ -32,17 +34,20 @@ def create_take(audio: UploadFile = File(...), text: str = Form(...), kind: str 
     if seconds > s.max_seconds:
         raise HTTPException(400, f"Keep takes under {int(s.max_seconds // 60)} minutes.")
     try:
-        c.limiter.take(user)
+        c.limiter.take(user.uid if user else None)
     except LimitReached as e:
         raise HTTPException(429, str(e))
-    job = c.jobs.submit(lambda: c.scoring.score(x, text, kind))
+    try:
+        job = c.jobs.submit(lambda: c.scoring.score(x, text, kind), owner=user.uid if user else None)
+    except QueueFull as e:
+        raise HTTPException(503, str(e))
     return TakeCreated(id=job.id, status=job.status)
 
 
 @router.get("/{take_id}", response_model=TakeStatus)
-def get_take(take_id: str, c: Container = Depends(services)) -> TakeStatus:
+def get_take(take_id: str, user: User | None = Depends(current_user), c: Container = Depends(services)) -> TakeStatus:
     job = c.jobs.get(take_id)
-    if not job:
+    if not job or job.owner != (user.uid if user else None):   # someone else's take looks like a missing one
         raise HTTPException(404, "Unknown or expired take. Send it again.")
     return TakeStatus(id=job.id, status=job.status, position=c.jobs.position(job.id),
                       error=job.error, result=job.result)

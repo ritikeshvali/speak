@@ -7,7 +7,7 @@ import threading
 from dataclasses import dataclass
 
 from .config import Settings
-from .services.auth import GoogleAuth
+from .services.auth import FirebaseAuth
 from .services.dictionary import WordNetDictionary
 from .services.jobs import JobQueue
 from .services.pronunciation import NullPronunciationScorer, OpenPronounceScorer, PronunciationScorer
@@ -25,7 +25,7 @@ class Container:
     pronunciation: PronunciationScorer
     scoring: ScoringService
     jobs: JobQueue
-    auth: GoogleAuth
+    auth: FirebaseAuth
     limiter: DailyLimiter
     dictionary: WordNetDictionary
 
@@ -43,5 +43,5 @@ def build(settings: Settings | None = None, transcriber: Transcriber | None = No
     tr = transcriber or WhisperTranscriber(s.whisper_model, s.cpu_threads)
     pr = pronunciation or (OpenPronounceScorer() if s.pronunciation else NullPronunciationScorer())
     return Container(settings=s, transcriber=tr, pronunciation=pr, scoring=ScoringService(tr, pr),
-                     jobs=JobQueue(s.job_ttl_seconds), auth=GoogleAuth(s.google_client_id, s.allowed_emails),
-                     limiter=DailyLimiter(s.daily_limit), dictionary=WordNetDictionary())
+                     jobs=JobQueue(s.job_ttl_seconds, s.max_queued), auth=FirebaseAuth(s.firebase_project_id),
+                     limiter=DailyLimiter(s.daily_limit, s.global_daily_limit), dictionary=WordNetDictionary())
