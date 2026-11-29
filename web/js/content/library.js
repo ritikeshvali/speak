@@ -1,6 +1,15 @@
-/* Questions about the reading library. Pure functions over pieces.js. */
+/* Questions about the reading library. Pure functions over the content files.
+   Add a batch: create batchN.js with the same exports as pieces.js and list it in BATCHES. */
 
-import {INFO, NOTES, PIECES} from "./pieces.js";
+import * as base from "./pieces.js";
+import * as batch1 from "./batch1.js";
+import {AUTHORS} from "./authors.js";
+
+const BATCHES = [base, batch1];
+const PIECES = BATCHES.flatMap(b => b.PIECES);
+const NOTES = Object.assign({}, ...BATCHES.map(b => b.NOTES));
+const INFO = Object.assign({}, ...BATCHES.map(b => b.INFO));
+for (const p of PIECES) p.author ||= AUTHORS[p.a]?.name || "";   // display name, unless a piece overrides it
 import {dayNumber} from "../core/dates.js";
 
 export const SECTIONS = [["poems", "Poems"], ["prose", "Speeches and prose"], ["ideas", "Ideas"]];
@@ -15,7 +24,9 @@ export const byId = id => PIECES.find(p => p.id === id);
 export const bySection = sec => PIECES.filter(p => p.sec === sec);
 export const kindOf = piece => (piece.sec === "poems" ? "poem" : "prose");
 export const notesFor = id => NOTES[id] || {};
-export const infoFor = id => INFO[id];
+export const infoFor = id => INFO[id];                          // context of this piece (string)
+export const authorFor = piece => AUTHORS[piece.a] || null;     // shared card {name, bio}
+export const piecesBy = a => PIECES.filter(p => p.a === a);
 export const minutesAloud = piece => Math.max(1, Math.round(words(piece.text).length / 140));
 
 /** Next piece in the same section, wrapping around. */

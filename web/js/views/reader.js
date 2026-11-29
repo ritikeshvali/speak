@@ -155,8 +155,20 @@ export function createReader({services: {scorer, recorder, dictionary, speech, a
     $("#infoBtn").setAttribute("aria-expanded", String(!open));
     if (open) return;
     box.innerHTML = "";
-    const inf = lib.infoFor(piece.id);
-    if (inf) inf.forEach(t => para(box, t)); else para(box, "No background for this piece yet.");
+    const who = lib.authorFor(piece), ctx = lib.infoFor(piece.id);
+    if (who) {
+      const h = document.createElement("h4"); h.textContent = "About " + who.name; box.appendChild(h);
+      para(box, who.bio);
+      const more = lib.piecesBy(piece.a).filter(p => p.id !== piece.id);
+      if (more.length) {
+        const m = document.createElement("p"); m.className = "more";
+        m.append("Also in Speak: ");
+        more.forEach((p, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = p.title; b.onclick = () => go.read(p.id); m.append(...(i ? [", ", b] : [b])); });
+        box.appendChild(m);
+      }
+    }
+    if (ctx) { const h = document.createElement("h4"); h.textContent = "About this piece"; box.appendChild(h); para(box, ctx); }
+    if (!who && !ctx) para(box, "No background for this piece yet.");
   };
   function camLabel() {
     const b = $("#camBtn");
